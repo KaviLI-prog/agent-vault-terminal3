@@ -1,0 +1,394 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Decision Ledger — Demo</title>
+<style>
+  :root{
+    --navy:#172b4d; --blue:#0052cc; --blue-dark:#0747a6; --ink:#172b4d;
+    --muted:#5e6c84; --faint:#8993a4; --line:#dfe1e6; --bg:#f4f5f7;
+    --card:#ffffff; --green-bg:#e3fcef; --green:#006644;
+    --amber-bg:#fffae6; --amber:#974f0c; --grey-bg:#eae6ff; --grey:#403294;
+    --red:#bf2600; --radius:8px;
+    --shadow:0 1px 2px rgba(9,30,66,.13),0 0 1px rgba(9,30,66,.2);
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--ink);
+    font:14px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif}
+  header{background:var(--navy);color:#fff;padding:14px 28px;
+    display:flex;align-items:center;gap:14px;flex-wrap:wrap}
+  header .mark{width:30px;height:30px;border-radius:6px;background:var(--blue);
+    display:flex;align-items:center;justify-content:center;font-weight:700;font-size:15px}
+  header h1{font-size:17px;margin:0;font-weight:600;letter-spacing:.1px}
+  header .sub{color:#b3bac5;font-size:12.5px}
+  header .spacer{flex:1}
+  header .badge{border:1px solid #42526e;color:#dfe1e6;border-radius:999px;
+    padding:3px 11px;font-size:12px;white-space:nowrap}
+  main{max-width:1080px;margin:0 auto;padding:26px 22px 56px}
+  .lede{margin:2px 0 20px;color:var(--muted);max-width:760px}
+  .lede strong{color:var(--ink)}
+  .stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));
+    gap:12px;margin-bottom:20px}
+  .stat{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);
+    box-shadow:var(--shadow);padding:14px 16px}
+  .stat .n{font-size:24px;font-weight:650;line-height:1.15}
+  .stat .l{color:var(--muted);font-size:12.5px;margin-top:2px}
+  .layout{display:grid;grid-template-columns:minmax(0,1fr) 340px;gap:18px;align-items:start}
+  @media (max-width:880px){.layout{grid-template-columns:1fr}}
+  .panel{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);
+    box-shadow:var(--shadow)}
+  .toolbar{display:flex;gap:10px;flex-wrap:wrap;padding:14px 16px;border-bottom:1px solid var(--line)}
+  .toolbar .grow{flex:1;min-width:180px}
+  label.f{display:block;font-size:12px;font-weight:600;color:var(--muted);margin:0 0 4px}
+  input,select,textarea{width:100%;padding:8px 10px;border:1px solid #b3bac5;
+    border-radius:4px;font:inherit;color:var(--ink);background:#fff}
+  input:focus,select:focus,textarea:focus{outline:2px solid #4c9aff;outline-offset:0;border-color:var(--blue)}
+  textarea{resize:vertical;min-height:58px}
+  .count{padding:10px 16px 0;color:var(--muted);font-size:12.5px}
+  .entry{padding:16px;border-bottom:1px solid var(--line);scroll-margin-top:18px}
+  .entry:last-child{border-bottom:0}
+  .entry.flash{background:#deebff;transition:background .3s}
+  .entry .top{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+  .entry h2{font-size:15.5px;margin:0;font-weight:650}
+  .lozenge{font-size:11px;font-weight:700;letter-spacing:.4px;text-transform:uppercase;
+    border-radius:3px;padding:2px 6px;white-space:nowrap}
+  .lozenge.accepted{background:var(--green-bg);color:var(--green)}
+  .lozenge.proposed{background:var(--amber-bg);color:var(--amber)}
+  .lozenge.superseded{background:var(--grey-bg);color:var(--grey)}
+  .entry .decision{margin:8px 0 0}
+  .entry .rationale{margin:6px 0 0;color:var(--muted)}
+  .entry .rationale b{color:var(--ink);font-weight:600}
+  .meta{display:flex;gap:16px;flex-wrap:wrap;margin-top:10px;color:var(--muted);font-size:12.5px}
+  .meta code{font:12px ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;color:var(--faint)}
+  .meta a{color:var(--blue);text-decoration:none}
+  .meta a:hover{text-decoration:underline}
+  .chain{margin-top:10px;display:flex;gap:8px;flex-wrap:wrap}
+  .chip{border:1px solid var(--line);background:#fafbfc;border-radius:999px;
+    padding:3px 10px;font-size:12.5px;color:var(--muted)}
+  .chip button{border:0;background:none;padding:0;font:inherit;color:var(--blue);
+    cursor:pointer;font-weight:600}
+  .chip button:hover{text-decoration:underline}
+  .entry .actions{margin-top:12px}
+  .btn{border:1px solid #b3bac5;background:#fff;color:var(--ink);border-radius:4px;
+    padding:7px 13px;font:inherit;font-weight:600;cursor:pointer}
+  .btn:hover{background:#f4f5f7}
+  .btn.primary{background:var(--blue);border-color:var(--blue);color:#fff}
+  .btn.primary:hover{background:var(--blue-dark)}
+  .btn.small{padding:4px 10px;font-size:12.5px}
+  .empty{padding:36px 16px;text-align:center;color:var(--muted)}
+  .form{padding:16px}
+  .form h2{font-size:15.5px;margin:0 0 4px;font-weight:650}
+  .form .hint{color:var(--muted);font-size:12.5px;margin:0 0 14px}
+  .field{margin-bottom:12px}
+  .error{color:var(--red);font-size:12.5px;min-height:18px;margin:2px 0 8px}
+  .form .row{display:flex;gap:10px}
+  .form .row .field{flex:1}
+  footer{max-width:1080px;margin:0 auto;padding:0 22px 34px;color:var(--faint);font-size:12.5px}
+  footer code{font:12px ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}
+</style>
+</head>
+<body>
+<header>
+  <div class="mark" aria-hidden="true">D</div>
+  <div>
+    <h1>Decision Ledger</h1>
+    <div class="sub">Jira global page · auditable decisions for humans and AI agents</div>
+  </div>
+  <div class="spacer"></div>
+  <span class="badge">Offline demo — local state only</span>
+</header>
+
+<main>
+  <p class="lede"><strong>Who decided what, when, based on which evidence — and what it supersedes.</strong>
+  One ledger inside Atlassian, so the team and Rovo/MCP clients answer from the same source
+  instead of re-litigating decisions buried in comments.</p>
+
+  <section class="stats" aria-label="Ledger summary">
+    <div class="stat"><div class="n" id="stat-total">0</div><div class="l">Decisions recorded</div></div>
+    <div class="stat"><div class="n" id="stat-accepted">0</div><div class="l">Accepted</div></div>
+    <div class="stat"><div class="n" id="stat-proposed">0</div><div class="l">Proposed</div></div>
+    <div class="stat"><div class="n" id="stat-superseded">0</div><div class="l">Superseded (kept for audit)</div></div>
+  </section>
+
+  <div class="layout">
+    <section class="panel" aria-label="Decision ledger">
+      <div class="toolbar">
+        <div class="grow">
+          <label class="f" for="search">Search</label>
+          <input id="search" type="search" placeholder="Title, decision, rationale, evidence…">
+        </div>
+        <div>
+          <label class="f" for="filter-status">Status</label>
+          <select id="filter-status">
+            <option value="all">All statuses</option>
+            <option value="proposed">Proposed</option>
+            <option value="accepted">Accepted</option>
+            <option value="superseded">Superseded</option>
+          </select>
+        </div>
+        <div>
+          <label class="f" for="filter-decider">Decider</label>
+          <select id="filter-decider"><option value="all">All deciders</option></select>
+        </div>
+      </div>
+      <div class="count" id="count"></div>
+      <div id="entries"></div>
+    </section>
+
+    <aside class="panel form" aria-label="Record a decision">
+      <h2 id="form-title">Record a decision</h2>
+      <p class="hint">Adds to this page's local ledger. Superseding marks the old
+      entry superseded — it is never deleted.</p>
+      <div class="field">
+        <label class="f" for="f-title">Title *</label>
+        <input id="f-title" type="text" placeholder="e.g. Move standup to async updates">
+      </div>
+      <div class="field">
+        <label class="f" for="f-decision">Decision *</label>
+        <textarea id="f-decision" placeholder="What was decided, in one or two sentences."></textarea>
+      </div>
+      <div class="field">
+        <label class="f" for="f-rationale">Rationale</label>
+        <textarea id="f-rationale" placeholder="Why — the reasoning future readers will ask about."></textarea>
+      </div>
+      <div class="field">
+        <label class="f" for="f-evidence">Evidence URL</label>
+        <input id="f-evidence" type="url" placeholder="https://… (Confluence page, ticket, doc)">
+      </div>
+      <div class="row">
+        <div class="field">
+          <label class="f" for="f-decider">Decider *</label>
+          <input id="f-decider" type="text" placeholder="Name">
+        </div>
+        <div class="field">
+          <label class="f" for="f-status">Status</label>
+          <select id="f-status">
+            <option value="accepted">Accepted</option>
+            <option value="proposed">Proposed</option>
+          </select>
+        </div>
+      </div>
+      <div class="field">
+        <label class="f" for="f-supersedes">Supersedes</label>
+        <select id="f-supersedes"><option value="">Nothing — new decision</option></select>
+      </div>
+      <div class="error" id="form-error" role="alert"></div>
+      <button class="btn primary" id="add-btn" type="button">Add to ledger</button>
+      <button class="btn" id="export-btn" type="button">Export audit JSON</button>
+      <button class="btn" id="reset-btn" type="button">Reset demo</button>
+    </aside>
+  </div>
+</main>
+
+<footer>
+  Seed data matches <code>../decisions.json</code> (the MCP server ledger) exactly.
+  MCP tools over the same data: <code>list_decisions</code> · <code>get_decision</code> ·
+  <code>search_decisions</code> · <code>add_decision</code> (read-first; writes need confirmation).
+</footer>
+
+<script>
+'use strict';
+// Seed data — identical to ../decisions.json. Do not add demo-only rows here;
+// add entries live during the recording instead, so the demo stays honest.
+const SEED = [
+  {
+    "date": "2026-12-18",
+    "decider": "Kavi Li",
+    "decision": "Store decisions in Forge entity storage, not an external database.",
+    "evidence": "https://developer.atlassian.com/platform/forge/storage/",
+    "id": "d-seed-1",
+    "rationale": "Keeps data inside the customer's Atlassian site; no extra vendor review.",
+    "status": "accepted",
+    "supersedes": null,
+    "title": "Use Forge storage for the ledger"
+  },
+  {
+    "date": "2026-12-18",
+    "decider": "Kavi Li",
+    "decision": "list/get/search are read-only; add_decision requires explicit confirmation in the client.",
+    "evidence": "",
+    "id": "d-seed-2",
+    "rationale": "Agents should answer from the ledger, not silently rewrite history.",
+    "status": "accepted",
+    "supersedes": null,
+    "title": "MCP tools are read-first"
+  }
+];
+
+let decisions = structuredClone(SEED);
+
+const $ = (id) => document.getElementById(id);
+const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({
+  '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+}[c]));
+const byId = (id) => decisions.find((d) => d.id === id) || null;
+const supersededBy = (id) => decisions.find((d) => d.supersedes === id) || null;
+
+function render() {
+  // Stats
+  $('stat-total').textContent = decisions.length;
+  for (const status of ['accepted', 'proposed', 'superseded']) {
+    $('stat-' + status).textContent = decisions.filter((d) => d.status === status).length;
+  }
+
+  // Decider filter (preserve selection)
+  const deciderSel = $('filter-decider');
+  const currentDecider = deciderSel.value || 'all';
+  const deciders = [...new Set(decisions.map((d) => d.decider))].sort();
+  deciderSel.innerHTML = '<option value="all">All deciders</option>' +
+    deciders.map((n) => '<option value="' + esc(n) + '">' + esc(n) + '</option>').join('');
+  deciderSel.value = deciders.includes(currentDecider) ? currentDecider : 'all';
+
+  // Supersedes picker: only entries not already superseded (preserve selection)
+  const supSel = $('f-supersedes');
+  const currentSup = supSel.value;
+  supSel.innerHTML = '<option value="">Nothing — new decision</option>' +
+    decisions.filter((d) => d.status !== 'superseded')
+      .map((d) => '<option value="' + esc(d.id) + '">Supersedes: ' + esc(d.title) +
+        ' (' + esc(d.id) + ')</option>').join('');
+  supSel.value = [...supSel.options].some((o) => o.value === currentSup) ? currentSup : '';
+
+  // Filtered list (search mirrors the MCP search_decisions tool)
+  const q = $('search').value.trim().toLowerCase();
+  const status = $('filter-status').value;
+  const decider = deciderSel.value;
+  const visible = decisions.filter((d) =>
+    (status === 'all' || d.status === status) &&
+    (decider === 'all' || d.decider === decider) &&
+    (!q || JSON.stringify(d).toLowerCase().includes(q)));
+
+  $('count').textContent = 'Showing ' + visible.length + ' of ' + decisions.length + ' decisions';
+
+  $('entries').innerHTML = visible.length === 0
+    ? '<div class="empty">No decisions match. Clear the search or filters to see the full ledger.</div>'
+    : visible.map((d) => {
+        const replaces = d.supersedes ? byId(d.supersedes) : null;
+        const replacement = supersededBy(d.id);
+        const chips = [
+          replaces ? '<span class="chip">Supersedes <button type="button" data-goto="' +
+            esc(replaces.id) + '">' + esc(replaces.title) + '</button> (' + esc(replaces.id) + ')</span>' : '',
+          replacement ? '<span class="chip">Superseded by <button type="button" data-goto="' +
+            esc(replacement.id) + '">' + esc(replacement.title) + '</button> (' +
+            esc(replacement.id) + ')</span>' : ''
+        ].join('');
+        return '<article class="entry" id="entry-' + esc(d.id) + '">' +
+          '<div class="top"><h2>' + esc(d.title) + '</h2>' +
+          '<span class="lozenge ' + esc(d.status) + '">' + esc(d.status) + '</span></div>' +
+          '<p class="decision">' + esc(d.decision) + '</p>' +
+          (d.rationale ? '<p class="rationale"><b>Rationale:</b> ' + esc(d.rationale) + '</p>' : '') +
+          '<div class="meta"><span>' + esc(d.decider) + '</span><span>' + esc(d.date) + '</span>' +
+          '<code>' + esc(d.id) + '</code>' +
+          (d.evidence
+            ? '<a href="' + esc(d.evidence) + '" target="_blank" rel="noopener noreferrer">Evidence ↗</a>'
+            : '<span>No evidence link recorded</span>') +
+          '</div>' +
+          (chips ? '<div class="chain">' + chips + '</div>' : '') +
+          (d.status !== 'superseded'
+            ? '<div class="actions"><button class="btn small" type="button" data-supersede="' +
+              esc(d.id) + '">Supersede this decision</button></div>'
+            : '') +
+          '</article>';
+      }).join('');
+}
+
+function gotoEntry(id) {
+  // Clear filters first so the target is guaranteed visible, then flash it.
+  $('search').value = '';
+  $('filter-status').value = 'all';
+  $('filter-decider').value = 'all';
+  render();
+  const el = $('entry-' + id);
+  if (!el) return;
+  el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+  el.classList.add('flash');
+  setTimeout(() => el.classList.remove('flash'), 1600);
+}
+
+function addDecision() {
+  const title = $('f-title').value.trim();
+  const decision = $('f-decision').value.trim();
+  const decider = $('f-decider').value.trim();
+  if (!title || !decision || !decider) {
+    $('form-error').textContent = 'Title, decision and decider are required.';
+    return;
+  }
+  const evidence = $('f-evidence').value.trim();
+  if (evidence && !/^https?:\/\//i.test(evidence)) {
+    $('form-error').textContent = 'Evidence must be an http(s) URL, or left blank.';
+    return;
+  }
+  $('form-error').textContent = '';
+  const supersedes = $('f-supersedes').value || null;
+  const row = {
+    id: 'd-' + Date.now().toString(36),
+    date: new Date().toLocaleDateString('en-CA'), // local YYYY-MM-DD, not UTC
+    decider,
+    title,
+    decision,
+    rationale: $('f-rationale').value.trim(),
+    evidence,
+    status: $('f-status').value,
+    supersedes
+  };
+  // Same rule as the MCP add_decision tool: mark replaced, never delete.
+  if (supersedes) {
+    const old = byId(supersedes);
+    if (old) old.status = 'superseded';
+  }
+  decisions.push(row);
+  for (const id of ['f-title', 'f-decision', 'f-rationale', 'f-evidence', 'f-decider']) {
+    $(id).value = '';
+  }
+  $('f-status').value = 'accepted';
+  $('f-supersedes').value = '';
+  $('form-title').textContent = 'Record a decision';
+  render();
+  gotoEntry(row.id);
+}
+
+function exportAudit() {
+  const payload = decisions.map((d) => ({
+    ...d,
+    superseded_by: (supersededBy(d.id) || {}).id || null
+  }));
+  const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = 'decision-ledger-audit.json';
+  a.click();
+  URL.revokeObjectURL(url);
+}
+
+$('entries').addEventListener('click', (event) => {
+  const goto = event.target.closest('[data-goto]');
+  if (goto) { gotoEntry(goto.dataset.goto); return; }
+  const sup = event.target.closest('[data-supersede]');
+  if (sup) {
+    const old = byId(sup.dataset.supersede);
+    $('f-supersedes').value = sup.dataset.supersede;
+    $('form-title').textContent = 'Supersede: ' + (old ? old.title : sup.dataset.supersede);
+    $('f-title').focus();
+    document.querySelector('.form').scrollIntoView({ behavior: 'smooth', block: 'start' });
+  }
+});
+for (const id of ['search', 'filter-status', 'filter-decider']) {
+  $(id).addEventListener('input', render);
+  $(id).addEventListener('change', render);
+}
+$('add-btn').addEventListener('click', addDecision);
+$('export-btn').addEventListener('click', exportAudit);
+$('reset-btn').addEventListener('click', () => {
+  decisions = structuredClone(SEED);
+  $('search').value = '';
+  $('filter-status').value = 'all';
+  $('form-error').textContent = '';
+  $('form-title').textContent = 'Record a decision';
+  render();
+});
+
+render();
+</script>
+</body>
+</html>
