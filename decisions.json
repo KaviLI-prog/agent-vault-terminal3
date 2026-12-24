@@ -1,0 +1,24 @@
+[
+  {
+    "date": "2026-12-18",
+    "decider": "Kavi Li",
+    "decision": "Store decisions in Forge entity storage, not an external database.",
+    "evidence": "https://developer.atlassian.com/platform/forge/storage/",
+    "id": "d-seed-1",
+    "rationale": "Keeps data inside the customer's Atlassian site; no extra vendor review.",
+    "status": "accepted",
+    "supersedes": null,
+    "title": "Use Forge storage for the ledger"
+  },
+  {
+    "date": "2026-12-18",
+    "decider": "Kavi Li",
+    "decision": "list/get/search are read-only; add_decision requires explicit confirmation in the client.",
+    "evidence": "",
+    "id": "d-seed-2",
+    "rationale": "Agents should answer from the ledger, not silently rewrite history.",
+    "status": "accepted",
+    "supersedes": null,
+    "title": "MCP tools are read-first"
+  }
+]

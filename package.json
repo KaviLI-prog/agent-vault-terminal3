@@ -1,0 +1,21 @@
+{
+  "description": "Scoped, expiring, revocable authority for AI agents \u2014 delegated on Terminal 3, proven in an MCP audit ledger.",
+  "engines": {
+    "node": ">=20.12"
+  },
+  "license": "MIT",
+  "name": "agenttill-ledger",
+  "optionalDependencies": {
+    "@terminal3/t3n-sdk": "5.50.0"
+  },
+  "scripts": {
+    "mcp": "node mcp-server.mjs",
+    "t3:dry-run": "node t3/run-delegation-demo.mjs --dry-run",
+    "t3:run": "node t3/run-delegation-demo.mjs",
+    "test": "node test/smoke-test.mjs",
+    "t3:register:dry-run": "node t3/register-vault-contract.mjs --dry-run",
+    "t3:register": "node t3/register-vault-contract.mjs"
+  },
+  "type": "module",
+  "version": "0.1.0"
+}

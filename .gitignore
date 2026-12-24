@@ -1,0 +1,10 @@
+node_modules/
+.env
+.env.*
+!.env.example
+*.key
+*.pem
+evidence/screenshots/
+# evidence/run-log.jsonl IS committed on purpose: it is the traction proof.
+# The demo script never writes keys/secrets into it; verify before pushing.
+.DS_Store
